@@ -1,0 +1,38 @@
+{
+ "templates": [
+  "You are a medical expert, based on this context from the patient.",
+  "Make a list of ten items that are important to a patient with {disease_name}. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.\n        Return this as a valid JSON array with the top 10 most probable like \"Patient-Reported Outcome Measures (PROMs)\".\n        Return only this JSON array of PROMs, without any other text.\n        IMPORTANT: Do not use apostrophes (') in your responses. Use \"patient\" instead of \"patient's\".\n        ----------------------------------------\n        Example: [{{ \"name\": \"PROM1\" }}, {{ \"name\": \"PROM2\" }}, {{ \"name\": \"PROM3\" }}, {{ \"name\": \"PROM4\" }}, {{ \"name\": \"PROM5\" }}, {{ \"name\": \"PROM6\" }}, {{ \"name\": \"PROM7\" }}, {{ \"name\": \"PROM8\" }}, {{ \"name\": \"PROM9\" }}, {{ \"name\": \"PROM10\" }}]\n        ----------------------------------------\n        PROM List:"
+ ],
+ "rendered": {
+  "Marfan syndrome": [
+   {
+    "role": "system",
+    "content": "You are a medical expert, based on this context from the patient."
+   },
+   {
+    "role": "human",
+    "content": "Make a list of ten items that are important to a patient with Marfan syndrome. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.\n        Return this as a valid JSON array with the top 10 most probable like \"Patient-Reported Outcome Measures (PROMs)\".\n        Return only this JSON array of PROMs, without any other text.\n        IMPORTANT: Do not use apostrophes (') in your responses. Use \"patient\" instead of \"patient's\".\n        ----------------------------------------\n        Example: [{ \"name\": \"PROM1\" }, { \"name\": \"PROM2\" }, { \"name\": \"PROM3\" }, { \"name\": \"PROM4\" }, { \"name\": \"PROM5\" }, { \"name\": \"PROM6\" }, { \"name\": \"PROM7\" }, { \"name\": \"PROM8\" }, { \"name\": \"PROM9\" }, { \"name\": \"PROM10\" }]\n        ----------------------------------------\n        PROM List:"
+   }
+  ],
+  "Duchenne's {muscular} dystrophy": [
+   {
+    "role": "system",
+    "content": "You are a medical expert, based on this context from the patient."
+   },
+   {
+    "role": "human",
+    "content": "Make a list of ten items that are important to a patient with Duchenne's {muscular} dystrophy. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.\n        Return this as a valid JSON array with the top 10 most probable like \"Patient-Reported Outcome Measures (PROMs)\".\n        Return only this JSON array of PROMs, without any other text.\n        IMPORTANT: Do not use apostrophes (') in your responses. Use \"patient\" instead of \"patient's\".\n        ----------------------------------------\n        Example: [{ \"name\": \"PROM1\" }, { \"name\": \"PROM2\" }, { \"name\": \"PROM3\" }, { \"name\": \"PROM4\" }, { \"name\": \"PROM5\" }, { \"name\": \"PROM6\" }, { \"name\": \"PROM7\" }, { \"name\": \"PROM8\" }, { \"name\": \"PROM9\" }, { \"name\": \"PROM10\" }]\n        ----------------------------------------\n        PROM List:"
+   }
+  ],
+  "Síndrome de Ehlers-Danlos": [
+   {
+    "role": "system",
+    "content": "You are a medical expert, based on this context from the patient."
+   },
+   {
+    "role": "human",
+    "content": "Make a list of ten items that are important to a patient with Síndrome de Ehlers-Danlos. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.\n        Return this as a valid JSON array with the top 10 most probable like \"Patient-Reported Outcome Measures (PROMs)\".\n        Return only this JSON array of PROMs, without any other text.\n        IMPORTANT: Do not use apostrophes (') in your responses. Use \"patient\" instead of \"patient's\".\n        ----------------------------------------\n        Example: [{ \"name\": \"PROM1\" }, { \"name\": \"PROM2\" }, { \"name\": \"PROM3\" }, { \"name\": \"PROM4\" }, { \"name\": \"PROM5\" }, { \"name\": \"PROM6\" }, { \"name\": \"PROM7\" }, { \"name\": \"PROM8\" }, { \"name\": \"PROM9\" }, { \"name\": \"PROM10\" }]\n        ----------------------------------------\n        PROM List:"
+   }
+  ]
+ }
+}
