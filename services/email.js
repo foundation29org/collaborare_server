@@ -3,7 +3,9 @@
 const { TRANSPORTER_OPTIONS, client_server, blobAccessToken } = require('../config')
 const insights = require('../services/insights')
 const nodemailer = require('nodemailer')
-var hbs = require('nodemailer-express-handlebars')
+// nodemailer-express-handlebars >= 7 is ESM-only; require() returns the module namespace on Node 22
+const hbsModule = require('nodemailer-express-handlebars')
+var hbs = hbsModule.default || hbsModule
 
 var options = {
      viewEngine: {

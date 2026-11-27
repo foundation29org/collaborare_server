@@ -4,6 +4,7 @@
 
 // add the user model
 const User = require('../../models/user')
+const withCallback = require('../../services/dbCallback')
 const Diseases = require('../../models/diseases')
 const serviceAuth = require('../../services/auth')
 const serviceEmail = require('../../services/email')
@@ -23,7 +24,7 @@ function login(req, res) {
 			user.email = req.body.email
 			user.confirmationCode = randomstring
 			user.dateTimeLogin = dateTimeLogin
-			user.save((err, userStored) => {
+			withCallback(user.save(), (err, userStored) => {
 				if (err) {
 					insights.error(err);
 					return res.status(500).send({ message: `Error creating the user: ${err}` })
@@ -42,7 +43,7 @@ function login(req, res) {
 			//return res.status(500).send({ message: `Fail` })
 			
 		} else {
-			User.findOne({ 'email': req.body.email }, function (err, user2) {
+			withCallback(User.findOne({ 'email': req.body.email }), function (err, user2) {
 				if (err){
 					insights.error(err);
 					return res.status(500).send({ message: `Error creating the user: ${err}` })
@@ -50,7 +51,7 @@ function login(req, res) {
 				if (!user2) {
 					return res.status(500).send({ message: `Fail` })
 				} else {
-					User.findByIdAndUpdate(user2._id, { confirmationCode: randomstring, dateTimeLogin: dateTimeLogin }, { new: true }, (err, userUpdated) => {
+					withCallback(User.findByIdAndUpdate(user2._id, { confirmationCode: randomstring, dateTimeLogin: dateTimeLogin }, { new: true }), (err, userUpdated) => {
 						if (err){
 							insights.error(err);
 							return res.status(500).send({ message: `Error making the request: ${err}` })
@@ -76,7 +77,7 @@ function login(req, res) {
 	})
 }
 function checkLogin(req, res) {
-	User.findOne({ 'email': req.body.email, 'confirmationCode': req.body.confirmationCode }, function (err, user2) {
+	withCallback(User.findOne({ 'email': req.body.email, 'confirmationCode': req.body.confirmationCode }), function (err, user2) {
 		if (err){
 			insights.error(err);
 			return res.status(500).send({ message: `Error creating the user: ${err}` })
@@ -103,7 +104,7 @@ function checkLogin(req, res) {
 
 function sendMsgValidator(req, res) {
 	let userId = decrypt(req.params.userId)
-	Diseases.findOne({ createdBy: userId}, 'validatorInfo -_id', (err, disease) => {
+	withCallback(Diseases.findOne({ createdBy: userId}, 'validatorInfo -_id'), (err, disease) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!disease) return res.status(200).send({ message: `The user does not exist` })
 
@@ -121,7 +122,7 @@ function sendMsgValidator(req, res) {
 
 function getProfile(req, res) {
 	let userId = decrypt(req.params.userId)
-	Diseases.findOne({ createdBy: userId }, 'validatorInfo -_id', (err, disease) => {
+	withCallback(Diseases.findOne({ createdBy: userId }, 'validatorInfo -_id'), (err, disease) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!disease) return res.status(200).send({ message: `The user does not exist` })
 		res.status(200).send(disease)
@@ -146,14 +147,14 @@ function updateProfile(req, res) {
 		acceptTerms: req.body.acceptTerms
 	}
 
-	Diseases.findOneAndUpdate({ createdBy: userId }, { validatorInfo: update }, { new: true }, (err, diseaseUpdated) => {
+	withCallback(Diseases.findOneAndUpdate({ createdBy: userId }, { validatorInfo: update }, { new: true }), (err, diseaseUpdated) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (diseaseUpdated) return res.status(200).send({ message: 'Profile updated ' })
 		else{
 			let disease = new Diseases()
 			disease.createdBy = userId
 			disease.validatorInfo = update
-			disease.save((err, diseaseStored) => {
+			withCallback(disease.save(), (err, diseaseStored) => {
 				if (err) return res.status(500).send({ message: `Error creating the user: ${err}` })
 				if (diseaseStored) return res.status(200).send({ message: 'Profile updated ' })
 				else return res.status(404).send({ message: `The user does not exist` })

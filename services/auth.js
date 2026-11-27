@@ -5,6 +5,7 @@ const moment = require('moment')
 const config = require('../config')
 const crypt = require('./crypt')
 const User = require('../models/user')
+const withCallback = require('./dbCallback')
 
 
 function createToken (user){
@@ -27,7 +28,7 @@ function decodeToken(token, roles){
 			const payload = jwt.decode(token, config.SECRET_TOKEN)
 			if(roles.includes(payload.role)){
 				let userId= crypt.decrypt(payload.sub);
-				await User.findById(userId, {"__v" : false, "confirmationCode" : false, "loginAttempts" : false, "confirmed" : false, "lastLogin" : false}, (err, user) => {
+				await withCallback(User.findById(userId, {"__v" : false, "confirmationCode" : false, "loginAttempts" : false, "confirmed" : false, "lastLogin" : false}), (err, user) => {
 					if(err){
 						reject({
 							status: 403,

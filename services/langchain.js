@@ -1,73 +1,73 @@
-const { ChatOpenAI } = require("langchain/chat_models/openai");
+'use strict'
+
+// Items for a disease generated with the Azure OpenAI chat completions API (openai SDK).
+// It used LangChain 0.0.167 (LLMChain + ChatOpenAI); the prompt and the call are the same.
+const { AzureOpenAI } = require('openai');
 const config = require('../config')
 const insights = require('../services/insights');
-const { Client } = require("langsmith")
-const { LangChainTracer } = require("langchain/callbacks");
-const { LLMChain } = require("langchain/chains");
-const { ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate, MessagesPlaceholder } = require("langchain/prompts");
 
-const AZURE_OPENAI_API_KEY = config.OPENAI_API_KEY;
-const OPENAI_API_VERSION = config.OPENAI_API_VERSION;
-const OPENAI_API_BASE = config.OPENAI_API_BASE;
-const client = new Client({
-  apiUrl: "https://api.smith.langchain.com",
-  apiKey: config.LANGSMITH_API_KEY,
-});
+const DEPLOYMENT = 'gpt-4o';
 
-function createModels(projectName) {
-  const tracer = new LangChainTracer({
-    projectName: projectName,
-    client
-  });
-  
-  const model = new ChatOpenAI({
-    modelName: "gpt-4o",
-    azureOpenAIApiKey: AZURE_OPENAI_API_KEY,
-    azureOpenAIApiVersion: OPENAI_API_VERSION,
-    azureOpenAIApiInstanceName: OPENAI_API_BASE,
-    azureOpenAIApiDeploymentName: "gpt-4o",
-    temperature: 0,
-    timeout: 500000,
-    callbacks: [tracer],
-  });
-  
-  return { model };
-}
+const SYSTEM_TEMPLATE = `You are a medical expert, based on this context from the patient.`;
 
-// This function will be a basic conversation with documents (context)
-async function generate_items_for_disease(disease){
-  return new Promise(async function (resolve, reject) {
-    try {
-      // Create the models
-      const projectName = `${config.LANGSMITH_PROJECT}`;
-      let { model } = createModels(projectName);
-  
-
-      const systemMessagePrompt = SystemMessagePromptTemplate.fromTemplate(
-        `You are a medical expert, based on this context from the patient.`
-      );
-  
-      const humanMessagePrompt = HumanMessagePromptTemplate.fromTemplate(
-        `Make a list of ten items that are important to a patient with {disease_name}. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.
+const HUMAN_TEMPLATE = `Make a list of ten items that are important to a patient with {disease_name}. It should be ten simple sentences that explain a problem that is important to the patient or their caregivers and that is an unmet medical need. They should be items that a drug or treatment could change. When the answer is a set of co-morbidities give the separate items.
         Return this as a valid JSON array with the top 10 most probable like "Patient-Reported Outcome Measures (PROMs)".
         Return only this JSON array of PROMs, without any other text.
         IMPORTANT: Do not use apostrophes (') in your responses. Use "patient" instead of "patient's".
         ----------------------------------------
         Example: [{{ "name": "PROM1" }}, {{ "name": "PROM2" }}, {{ "name": "PROM3" }}, {{ "name": "PROM4" }}, {{ "name": "PROM5" }}, {{ "name": "PROM6" }}, {{ "name": "PROM7" }}, {{ "name": "PROM8" }}, {{ "name": "PROM9" }}, {{ "name": "PROM10" }}]
         ----------------------------------------
-        PROM List:`
-      );
-  
-      const chatPrompt = ChatPromptTemplate.fromMessages([systemMessagePrompt, humanMessagePrompt]);
-     
-      const chain = new LLMChain({
-        prompt: chatPrompt,
-        llm: model,
-      });
+        PROM List:`;
 
-      response = await chain.invoke({
-        disease_name: disease,
+// Same rules as the LangChain f-string templates: {{ and }} are literal braces, {name} is a variable.
+function renderTemplate(template, variables) {
+  return template.replace(/\{\{|\}\}|\{([^{}]+)\}/g, (match, name) => {
+    if (match === '{{') return '{';
+    if (match === '}}') return '}';
+    if (!(name in variables)) throw new Error('Missing value for the template variable: ' + name);
+    return String(variables[name]);
+  });
+}
+
+function buildMessages(disease) {
+  return [
+    { role: 'system', content: renderTemplate(SYSTEM_TEMPLATE, {}) },
+    { role: 'user', content: renderTemplate(HUMAN_TEMPLATE, { disease_name: disease }) },
+  ];
+}
+
+// OPENAI_API_BASE is the Azure OpenAI resource name (as it was for LangChain); a full URL also works.
+function getEndpoint() {
+  const base = String(config.OPENAI_API_BASE || '');
+  return /^https?:\/\//i.test(base) ? base.replace(/\/+$/, '') : `https://${base}.openai.azure.com`;
+}
+
+let client = null;
+function getClient() {
+  if (!client) {
+    client = new AzureOpenAI({
+      apiKey: config.OPENAI_API_KEY,
+      apiVersion: config.OPENAI_API_VERSION,
+      endpoint: getEndpoint(),
+      deployment: DEPLOYMENT,
+      timeout: 500000,
+      maxRetries: 6,
+    });
+  }
+  return client;
+}
+
+// This function will be a basic conversation with documents (context)
+async function generate_items_for_disease(disease){
+  return new Promise(async function (resolve, reject) {
+    try {
+      let response;
+      const completion = await getClient().chat.completions.create({
+        model: DEPLOYMENT,
+        messages: buildMessages(disease),
+        temperature: 0,
       });
+      response = { text: completion.choices[0].message.content };
       console.log(disease)
       console.log(response);
       
@@ -164,4 +164,6 @@ async function generate_items_for_disease(disease){
 
 module.exports = {
     generate_items_for_disease,
+    buildMessages,
+    renderTemplate,
 };
