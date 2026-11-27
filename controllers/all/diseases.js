@@ -11,9 +11,11 @@ const User = require('../../models/user');
 const { decrypt, encrypt } = require('../../services/crypt');
 const fs = require('fs');
 const langchain = require('../../services/langchain');
+const withCallback = require('../../services/dbCallback');
+const insights = require('../../services/insights');
 
 function getDiseases(req, res) {
-	Diseases.find((err, eventsdb) => {
+	withCallback(Diseases.find(), (err, eventsdb) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		var listEventsdb = [];
 
@@ -27,7 +29,7 @@ function getDiseases(req, res) {
 async function saveDisease(req, res) {
 	let userId = decrypt(req.params.userId)
 	//update de Disease with userId is createdBy, with the items and the name and the id and the date
-	Diseases.findOne({ createdBy: userId }, async (err, eventdb) => {
+	withCallback(Diseases.findOne({ createdBy: userId }), async (err, eventdb) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!eventdb) return res.status(200).send({ message: `The eventdb does not exist` })
 		if (eventdb) {
@@ -106,7 +108,7 @@ async function saveDisease(req, res) {
 			} else {
 				console.log('JSON data not loaded');
 			}
-			eventdb.save((err, eventdbStored) => {
+			withCallback(eventdb.save(), (err, eventdbStored) => {
 				if (err) {
 					res.status(500).send({ message: `Failed to save in the database: ${err} ` })
 				}
@@ -126,7 +128,7 @@ async function saveDisease(req, res) {
 			diseasesHistory.updated = eventdb.updated
 			diseasesHistory.createdBy = eventdb.createdBy
 			diseasesHistory.validatorInfo = eventdb.validatorInfo
-			diseasesHistory.save()
+			diseasesHistory.save().catch((err) => console.error('Error saving the history:', err))
 		}
 	})
 }
@@ -149,7 +151,7 @@ function loadJsonFile() {
 function selectDisease(req, res) {
 
 	let orphacode = req.params.id;
-	Diseases.findOne({ id: orphacode }, (err, eventdb) => {
+	withCallback(Diseases.findOne({ id: orphacode }), (err, eventdb) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!eventdb) return res.status(200).send({ message: `The eventdb does not exist` })
 
@@ -159,7 +161,7 @@ function selectDisease(req, res) {
 
 function getDisease(req, res) {
 	let userId = decrypt(req.params.userId)
-	Diseases.findOne({ createdBy: userId }, (err, eventdb) => {
+	withCallback(Diseases.findOne({ createdBy: userId }), (err, eventdb) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!eventdb) return res.status(200).send({ message: `The disease does not exist` })
 
@@ -173,7 +175,7 @@ function updateDisease(req, res) {
 		items: req.body.items,
 		updated: Date.now()
 	}
-	Diseases.findByIdAndUpdate(diseaseId, update, { new: true }, (err, eventdbUpdated) => {
+	withCallback(Diseases.findByIdAndUpdate(diseaseId, update, { new: true }), (err, eventdbUpdated) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (eventdbUpdated) {
 			let diseasesHistory = new DiseasesHistory()
@@ -184,7 +186,7 @@ function updateDisease(req, res) {
 			diseasesHistory.updated = eventdbUpdated.updated
 			diseasesHistory.createdBy = eventdbUpdated.createdBy
 			diseasesHistory.validatorInfo = eventdbUpdated.validatorInfo
-			diseasesHistory.save()
+			diseasesHistory.save().catch((err) => console.error('Error saving the history:', err))
 			res.status(200).send({ message: 'Eventdb updated' })
 		} else {
 			res.status(404).send({ message: 'Eventdb not updated' })
@@ -195,7 +197,7 @@ function updateDisease(req, res) {
 function deleteDisease(req, res) {
 	let diseaseId = req.body.id;
 	let userId = decrypt(req.params.userId)
-	Diseases.findById(diseaseId, (err, eventdb) => {
+	withCallback(Diseases.findById(diseaseId), (err, eventdb) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!eventdb) return res.status(404).send({ message: `The eventdb does not exist` })
 		//delete items, name, id, date and updated
@@ -203,7 +205,7 @@ function deleteDisease(req, res) {
 		eventdb.name = ''
 		eventdb.id = ''
 		eventdb.updated = Date.now()
-		eventdb.save((err, eventdbStored) => {
+		withCallback(eventdb.save(), (err, eventdbStored) => {
 			if (err) {
 				res.status(500).send({ message: `Failed to save in the database: ${err} ` })
 			}
@@ -218,9 +220,7 @@ function deleteDisease(req, res) {
 	})
 
 	//delete all from DiseasesHistory if created by userId
-	DiseasesHistory.deleteMany({ createdBy: userId }, (err, eventdb) => {
-		
-	})
+	DiseasesHistory.deleteMany({ createdBy: userId }).catch((err) => console.error('Error deleting the history:', err))
 }
 
 function searchDisease(req, res) {
@@ -252,10 +252,10 @@ function searchDisease(req, res) {
 		strength: 1
 	};
 
-	Diseases.find(query).collation(collationConfig)
+	withCallback(Diseases.find(query).collation(collationConfig)
 		.select('-_id')
 		.limit(50) // Limitar el número de resultados
-		.exec((err, diseases) => {
+		.exec(), (err, diseases) => {
 			if (err) return res.status(500).send({ message: `Error making the request: ${err}` });
 			if (!diseases || diseases.length === 0) return res.status(200).send({ message: `No matching diseases found` });
 
@@ -286,10 +286,10 @@ function validatedDiseases(req, res) {
 		strength: 1
 	};
 
-	Diseases.find({}).collation(collationConfig)
+	withCallback(Diseases.find({}).collation(collationConfig)
 		.select('-_id')
 		.limit(50) // Limitar el número de resultados
-		.exec((err, diseases) => {
+		.exec(), (err, diseases) => {
 			if (err) return res.status(500).send({ message: `Error making the request: ${err}` });
 			if (!diseases || diseases.length === 0) return res.status(200).send({ message: `No matching diseases found` });
 

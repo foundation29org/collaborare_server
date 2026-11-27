@@ -1,0 +1,38 @@
+{
+ "sendMailSupport": {
+  "len": 2457,
+  "md5": "87c8da85af",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ },
+ "sendMailValidator": {
+  "len": 2770,
+  "md5": "de9d854455",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ },
+ "sendMailDev": {
+  "len": 2405,
+  "md5": "ddcd6f2aa2",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ },
+ "sendMailControlCall": {
+  "len": 2417,
+  "md5": "e97420ada1",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ },
+ "sendEmailLogin": {
+  "len": 2921,
+  "md5": "03116fe237",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ },
+ "sendMailShareDisease": {
+  "len": 3576,
+  "md5": "536c7eacef",
+  "textMd5": "d41d8cd98f",
+  "hasCtx": true
+ }
+}

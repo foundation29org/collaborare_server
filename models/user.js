@@ -6,6 +6,7 @@ const Schema = mongoose.Schema
 const bcrypt = require('bcrypt-nodejs')
 
 const { conndbaccounts } = require('../db_connect')
+const withCallback = require('../services/dbCallback')
 
 const MAX_LOGIN_ATTEMPTS = 5
 const LOCK_TIME = 2 * 60 * 60 * 1000
@@ -50,10 +51,10 @@ UserSchema.virtual('isLocked').get(function () {
 UserSchema.methods.incLoginAttempts = function (cb) {
 	// if we have a previous lock that has expired, restart at 1
 	if (this.lockUntil && this.lockUntil < Date.now()) {
-		return this.update({
+		return withCallback(this.updateOne({
 			$set: { loginAttempts: 1 },
 			$unset: { lockUntil: 1 }
-		}, cb);
+		}), cb);
 	}
 	// otherwise we're incrementing
 	var updates = { $inc: { loginAttempts: 1 } };
@@ -61,7 +62,7 @@ UserSchema.methods.incLoginAttempts = function (cb) {
 	if (this.loginAttempts + 1 >= MAX_LOGIN_ATTEMPTS && !this.isLocked) {
 		updates.$set = { lockUntil: Date.now() + LOCK_TIME };
 	}
-	return this.update(updates, cb);
+	return withCallback(this.updateOne(updates), cb);
 };
 
 // expose enum on the model, and provide an internal convenience reference
@@ -74,7 +75,7 @@ var reasons = UserSchema.statics.failedLogin = {
 };
 
 UserSchema.statics.getAuthenticated = function (email, cb) {
-	this.findOne({ email: email }, function (err, user) {
+	withCallback(this.findOne({ email: email }).select('_id email loginAttempts lockUntil confirmed lastLogin role dateTimeLogin blockedaccount'), function (err, user) {
 		if (err) return cb(err);
 		// make sure the user exists
 		if (!user) {
@@ -100,7 +101,7 @@ UserSchema.statics.getAuthenticated = function (email, cb) {
 			var updates = {
 				$set: { lastLogin: Date.now() }
 			};
-			return user.update(updates, function (err) {
+			return withCallback(user.updateOne(updates), function (err) {
 				if (err) return cb(err);
 				return cb(null, user);
 			});
@@ -111,11 +112,11 @@ UserSchema.statics.getAuthenticated = function (email, cb) {
 			$set: { loginAttempts: 0, lastLogin: Date.now() },
 			$unset: { lockUntil: 1 }
 		};
-		return user.update(updates, function (err) {
+		return withCallback(user.updateOne(updates), function (err) {
 			if (err) return cb(err);
 			return cb(null, user);
 		});
-	}).select('_id email loginAttempts lockUntil confirmed lastLogin role dateTimeLogin blockedaccount');
+	});
 };
 
 module.exports = conndbaccounts.model('User', UserSchema)
