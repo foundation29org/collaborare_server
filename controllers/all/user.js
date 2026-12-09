@@ -51,7 +51,7 @@ function login(req, res) {
 				if (!user2) {
 					return res.status(500).send({ message: `Fail` })
 				} else {
-					withCallback(User.findByIdAndUpdate(user2._id, { confirmationCode: randomstring, dateTimeLogin: dateTimeLogin }, { new: true }), (err, userUpdated) => {
+					withCallback(User.findByIdAndUpdate(user2._id, { confirmationCode: randomstring, dateTimeLogin: dateTimeLogin }, { returnDocument: 'after' }), (err, userUpdated) => {
 						if (err){
 							insights.error(err);
 							return res.status(500).send({ message: `Error making the request: ${err}` })
@@ -147,7 +147,7 @@ function updateProfile(req, res) {
 		acceptTerms: req.body.acceptTerms
 	}
 
-	withCallback(Diseases.findOneAndUpdate({ createdBy: userId }, { validatorInfo: update }, { new: true }), (err, diseaseUpdated) => {
+	withCallback(Diseases.findOneAndUpdate({ createdBy: userId }, { validatorInfo: update }, { returnDocument: 'after' }), (err, diseaseUpdated) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (diseaseUpdated) return res.status(200).send({ message: 'Profile updated ' })
 		else{
