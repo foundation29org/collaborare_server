@@ -175,7 +175,7 @@ function updateDisease(req, res) {
 		items: req.body.items,
 		updated: Date.now()
 	}
-	withCallback(Diseases.findByIdAndUpdate(diseaseId, update, { new: true }), (err, eventdbUpdated) => {
+	withCallback(Diseases.findByIdAndUpdate(diseaseId, update, { returnDocument: 'after' }), (err, eventdbUpdated) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (eventdbUpdated) {
 			let diseasesHistory = new DiseasesHistory()
