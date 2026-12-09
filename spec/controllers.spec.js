@@ -83,7 +83,7 @@ describe('diseases controller', () => {
     expect(r.code).toBe(200)
     await tick()
     expect(global.__unhandledRejections.length).toBe(0)
-    expect(Diseases.findByIdAndUpdate.calls.mostRecent().args[2]).toEqual({ new: true })
+    expect(Diseases.findByIdAndUpdate.calls.mostRecent().args[2]).toEqual({ returnDocument: 'after' })
     Diseases.findByIdAndUpdate.and.returnValue(Promise.resolve(null))
     expect((await run(diseasesCtrl.updateDisease, { params: { id: 'x' }, body: { items: [] } })).code).toBe(404)
   })
@@ -187,7 +187,7 @@ describe('user controller', () => {
     spyOn(emailService, 'sendEmailLogin')
     const r = await run(userCtrl.login, { body: { email: 'a@b.co' } })
     expect(r.body.message).toBe('Check email')
-    expect(User.findByIdAndUpdate.calls.mostRecent().args[2]).toEqual({ new: true })
+    expect(User.findByIdAndUpdate.calls.mostRecent().args[2]).toEqual({ returnDocument: 'after' })
     expect(emailService.sendEmailLogin).toHaveBeenCalledWith('a@b.co', 'c')
   })
 
