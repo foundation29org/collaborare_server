@@ -2,6 +2,7 @@
 
 'use strict'
 
+const crypto = require('crypto')
 // add the user model
 const User = require('../../models/user')
 const withCallback = require('../../services/dbCallback')
@@ -16,7 +17,7 @@ function login(req, res) {
 	req.body.email = (req.body.email).toLowerCase();
 	User.getAuthenticated(req.body.email, function (err, user, reason) {
 		if (err) return res.status(500).send({ message: err })
-		let randomstring = Math.random().toString(36).slice(-12);
+		let randomstring = crypto.randomBytes(24).toString('hex');
 		let dateTimeLogin = Date.now();
 		if (!user) {
 			console.log('no user')
@@ -77,6 +78,10 @@ function login(req, res) {
 	})
 }
 function checkLogin(req, res) {
+	// Only plain strings reach the query: an object here would be read as a Mongo operator
+	if (typeof req.body.email !== 'string' || typeof req.body.confirmationCode !== 'string' || !req.body.confirmationCode) {
+		return res.status(400).send({ message: 'Fail' })
+	}
 	withCallback(User.findOne({ 'email': req.body.email, 'confirmationCode': req.body.confirmationCode }), function (err, user2) {
 		if (err){
 			insights.error(err);
@@ -106,7 +111,7 @@ function sendMsgValidator(req, res) {
 	let userId = decrypt(req.params.userId)
 	withCallback(Diseases.findOne({ createdBy: userId}, 'validatorInfo -_id'), (err, disease) => {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
-		if (!disease) return res.status(200).send({ message: `The user does not exist` })
+		if (!disease || !disease.validatorInfo || !disease.validatorInfo.contactEmail) return res.status(200).send({ message: `The user does not exist` })
 
 		serviceEmail.sendMailValidator(req.body.email, req.body.subject, req.body.message, disease.validatorInfo.contactEmail)
 		.then(response => {
@@ -137,7 +142,6 @@ function getProfile(req, res) {
 }
 
 function updateProfile(req, res) {
-	console.log(req.body)
 	let userId = decrypt(req.params.userId)
 	let update = {
 		contactEmail: req.body.contactEmail,

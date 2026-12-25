@@ -240,7 +240,7 @@ function searchDisease(req, res) {
 		// Utilizar una expresión regular segura
 		// Evitar expresiones regulares demasiado complejas o largas
 		//query.name = { $regex: new RegExp(searchTerm, 'i') };
-		const searchRegex = new RegExp(searchTerm, 'i');
+		const searchRegex = new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 		query.$or = [
 			{ name: searchRegex },
 			{ synonyms: searchRegex }

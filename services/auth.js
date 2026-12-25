@@ -8,6 +8,9 @@ const User = require('../models/user')
 const withCallback = require('./dbCallback')
 
 
+// Sessions issued before this moment are rejected: until then checkLogin could be bypassed
+const SESSIONS_VALID_FROM = Date.parse('2026-12-25T13:10:00Z') / 1000
+
 function createToken (user){
 	var id = user._id.toString();
 	var idencrypt= crypt.encrypt(id);
@@ -16,7 +19,7 @@ function createToken (user){
 		sub: idencrypt,
 		email: user.email,
 		iat: moment().unix(),
-		exp: moment().add(1, 'years').unix(),//years //minutes
+		exp: moment().add(30, 'days').unix(),
 		role: user.role
 	}
 	return jwt.encode(payload, config.SECRET_TOKEN)
@@ -26,6 +29,12 @@ function decodeToken(token, roles){
 	const decoded = new Promise(async (resolve, reject) => {
 		try{
 			const payload = jwt.decode(token, config.SECRET_TOKEN)
+			if(!(payload.iat >= SESSIONS_VALID_FROM)){
+				return reject({
+					status: 401,
+					message: 'Token expired'
+				})
+			}
 			if(roles.includes(payload.role)){
 				let userId= crypt.decrypt(payload.sub);
 				await withCallback(User.findById(userId, {"__v" : false, "confirmationCode" : false, "loginAttempts" : false, "confirmed" : false, "lastLogin" : false}), (err, user) => {
