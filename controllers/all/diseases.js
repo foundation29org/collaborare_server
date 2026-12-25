@@ -155,7 +155,17 @@ function selectDisease(req, res) {
 		if (err) return res.status(500).send({ message: `Error making the request: ${err}` })
 		if (!eventdb) return res.status(200).send({ message: `The eventdb does not exist` })
 
-		res.status(200).send({ disease: eventdb })
+		// Same fields as the public search: no contact email, terms or owner.
+		const disease = typeof eventdb.toObject === 'function' ? eventdb.toObject() : { ...eventdb }
+		if (disease.validatorInfo) {
+			disease.validatorInfo = { ...disease.validatorInfo }
+			delete disease.validatorInfo.contactEmail
+			delete disease.validatorInfo.acceptTerms
+			delete disease.validatorInfo._id
+		}
+		delete disease.createdBy
+		delete disease._id
+		res.status(200).send({ disease })
 	})
 }
 

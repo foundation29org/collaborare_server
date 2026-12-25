@@ -82,7 +82,8 @@ function checkLogin(req, res) {
 	if (typeof req.body.email !== 'string' || typeof req.body.confirmationCode !== 'string' || !req.body.confirmationCode) {
 		return res.status(400).send({ message: 'Fail' })
 	}
-	withCallback(User.findOne({ 'email': req.body.email, 'confirmationCode': req.body.confirmationCode }), function (err, user2) {
+	// The code is single use: it is removed in the same operation that reads it.
+	withCallback(User.findOneAndUpdate({ 'email': req.body.email, 'confirmationCode': req.body.confirmationCode }, { $unset: { confirmationCode: 1 } }), function (err, user2) {
 		if (err){
 			insights.error(err);
 			return res.status(500).send({ message: `Error creating the user: ${err}` })
@@ -93,7 +94,7 @@ function checkLogin(req, res) {
 			var limittime = new Date(); // just for example, can be any other time
 			var myTimeSpan = 5*60*1000; // 5 minutes in milliseconds
 			limittime.setTime(limittime.getTime() - myTimeSpan);
-			if(limittime.getTime() < user2.dateTimeLogin.getTime()){
+			if(user2.dateTimeLogin && limittime.getTime() < user2.dateTimeLogin.getTime()){
 				return res.status(200).send({
 					message: 'You have successfully logged in',
 					token: serviceAuth.createToken(user2)

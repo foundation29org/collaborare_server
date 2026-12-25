@@ -68,9 +68,11 @@ describe('diseases controller', () => {
   })
 
   it('selectDisease finds by orpha code', async () => {
-    spyOn(Diseases, 'findOne').and.returnValue(Promise.resolve({ id: 'ORPHA:558' }))
+    spyOn(Diseases, 'findOne').and.returnValue(Promise.resolve({ id: 'ORPHA:558', createdBy: 'u1', validatorInfo: { contactEmail: 'c@d.ef', web: 'w' } }))
     const r = await run(diseasesCtrl.selectDisease, { params: { id: 'ORPHA:558' } })
     expect(r.body.disease.id).toBe('ORPHA:558')
+    expect(r.body.disease.createdBy).toBeUndefined()
+    expect(r.body.disease.validatorInfo).toEqual({ web: 'w' })
     expect(Diseases.findOne).toHaveBeenCalledWith({ id: 'ORPHA:558' })
   })
 
@@ -199,13 +201,14 @@ describe('user controller', () => {
   it('checkLogin returns a token for a recent code, "Link expired" for an old one and 500 for a wrong one', async () => {
     const user = new User({ email: 'a@b.co' })
     user.dateTimeLogin = new Date()
-    spyOn(User, 'findOne').and.returnValue(Promise.resolve(user))
+    spyOn(User, 'findOneAndUpdate').and.returnValue(Promise.resolve(user))
     const ok = await run(userCtrl.checkLogin, { body: { email: 'a@b.co', confirmationCode: 'c' } })
     expect(ok.body.message).toBe('You have successfully logged in')
     expect(ok.body.token).toBeTruthy()
     user.dateTimeLogin = new Date(Date.now() - 10 * 60 * 1000)
     expect((await run(userCtrl.checkLogin, { body: { email: 'a@b.co', confirmationCode: 'c' } })).body.message).toBe('Link expired')
-    User.findOne.and.returnValue(Promise.resolve(null))
+    expect(User.findOneAndUpdate).toHaveBeenCalledWith({ email: 'a@b.co', confirmationCode: 'c' }, { $unset: { confirmationCode: 1 } })
+    User.findOneAndUpdate.and.returnValue(Promise.resolve(null))
     expect((await run(userCtrl.checkLogin, { body: { email: 'a@b.co', confirmationCode: 'bad' } })).code).toBe(500)
   })
 

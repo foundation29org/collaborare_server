@@ -43,16 +43,16 @@ describe('security of the api', () => {
   const mine = () => crypt.encrypt(me._id.toString())
 
   it('checkLogin never sends an operator to the database', async () => {
-    spyOn(User, 'findOne').and.returnValue(Promise.resolve(me))
+    spyOn(User, 'findOneAndUpdate').and.returnValue(Promise.resolve(me))
     me.dateTimeLogin = new Date()
     for (const confirmationCode of [{ $ne: null }, { $gt: '' }, ['x'], { a: { $ne: 1 } }, true, '', null]) {
       expect((await call('POST', '/checkLogin', { email: 'me@example.org', confirmationCode })).code).toBe(400)
     }
     expect((await call('POST', '/checkLogin', { email: { $ne: null }, confirmationCode: 'x' })).code).toBe(400)
-    expect(User.findOne).not.toHaveBeenCalled()
+    expect(User.findOneAndUpdate).not.toHaveBeenCalled()
     const ok = await call('POST', '/checkLogin', { email: 'me@example.org', confirmationCode: 'good' })
     expect(ok.body.token).toBeTruthy()
-    expect(User.findOne).toHaveBeenCalledWith({ email: 'me@example.org', confirmationCode: 'good' })
+    expect(User.findOneAndUpdate).toHaveBeenCalledWith({ email: 'me@example.org', confirmationCode: 'good' }, { $unset: { confirmationCode: 1 } })
   })
 
   it('rejects the sessions issued before the fix and accepts the new ones', async () => {
