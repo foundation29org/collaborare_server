@@ -13,18 +13,18 @@
   "author": "LOA",
   "license": "MIT",
   "dependencies": {
-    "applicationinsights": "^2.7.0",
+    "applicationinsights": "^3.17.1",
     "bcrypt-nodejs": "0.0.3",
-    "body-parser": "^1.18.2",
+    "body-parser": "^2.4.0",
     "compression": "^1.7.4",
-    "express": "^4.16.2",
-    "express-handlebars": "^8.0.3",
-    "jwt-simple": "^0.5.1",
+    "express": "^5.3.0",
+    "express-handlebars": "^10.0.1",
+    "jwt-simple": "^0.6.1",
     "moment": "^2.19.1",
-    "mongoose": "^9.13.3",
-    "nodemailer": "^10.6.1",
+    "mongoose": "^9.13.6",
+    "nodemailer": "^10.6.11",
     "nodemailer-express-handlebars": "^7.0.0",
-    "openai": "^6.49.0"
+    "openai": "^7.77.0"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
