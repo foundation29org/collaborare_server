@@ -139,6 +139,15 @@ describe('security of the api', () => {
     expect(langchain.generate_items_for_disease).not.toHaveBeenCalled()
   })
 
+  it('there is a general limit before the session check', async () => {
+    const codes = []
+    for (let i = 0; i < 43; i++) {
+      codes.push(...await Promise.all(Array.from({ length: 14 }, () => call('GET', '/profile/x', undefined, { session: 'bad' }).then((r) => r.code))))
+    }
+    expect(codes.filter((c) => c === 401).length).toBe(600)
+    expect(codes.filter((c) => c === 429).length).toBe(2)
+  }, 20000)
+
   it('the search term is literal text, and oversized or broken bodies do not leak the stack', async () => {
     const q = { collation: () => q, select: () => q, limit: () => q, exec: () => Promise.resolve([]) }
     spyOn(Diseases, 'find').and.returnValue(q)

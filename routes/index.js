@@ -42,6 +42,9 @@ const userMail = rateLimit(20, 60 * MINUTE, (req) => String(req.user))
 const aiLimit = rateLimit(30, 60 * MINUTE)
 const searchLimit = rateLimit(300, 10 * MINUTE)
 
+// General limit, before any session check or query
+api.use(rateLimit(600, 10 * MINUTE))
+
 const diseaseBody = strings({ id: { max: 40 }, name: { max: 200, required: true } })
 
 // user routes, using the controller user, this controller has methods
