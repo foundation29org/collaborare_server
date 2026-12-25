@@ -11,6 +11,8 @@ const diseaseCtrl = require('../controllers/all/diseases')
 
 const auth = require('../middlewares/auth')
 const roles = require('../middlewares/roles')
+const { rateLimit } = require('../middlewares/rateLimit')
+const { strings, validUserId, sameUser, ownDisease, shareRequest, items } = require('../middlewares/validate')
 const api = express.Router()
 const config= require('../config')
 const myApiKey = config.Server_Key;
@@ -29,33 +31,46 @@ const checkApiKey = (req, res, next) => {
     }
   };
 
+const MINUTE = 60 * 1000
+const onlyUser = auth(roles.OnlyUser)
+// loginMail comes after strings(), so email is already a valid string
+const loginIp = rateLimit(10, 15 * MINUTE)
+const loginMail = rateLimit(4, 15 * MINUTE, (req) => req.body.email.trim().toLowerCase())
+const checkLimit = rateLimit(30, 15 * MINUTE)
+const publicMail = rateLimit(5, 60 * MINUTE)
+const userMail = rateLimit(20, 60 * MINUTE, (req) => String(req.user))
+const aiLimit = rateLimit(30, 60 * MINUTE)
+const searchLimit = rateLimit(300, 10 * MINUTE)
+
+const diseaseBody = strings({ id: { max: 40 }, name: { max: 200, required: true } })
+
 // user routes, using the controller user, this controller has methods
 //routes for login-logout
-api.post('/login', checkApiKey, userCtrl.login)
-api.post('/checkLogin', checkApiKey, userCtrl.checkLogin)
+api.post('/login', checkApiKey, loginIp, strings({ email: { max: 254, required: true, email: true } }), loginMail, userCtrl.login)
+api.post('/checkLogin', checkApiKey, checkLimit, strings({ email: { max: 254, required: true }, confirmationCode: { max: 200, required: true } }), userCtrl.checkLogin)
 
-api.post('/validator/:userId', userCtrl.sendMsgValidator)
-api.get('/profile/:userId', auth(roles.OnlyUser), userCtrl.getProfile)
-api.put('/profile/:userId', auth(roles.OnlyUser), userCtrl.updateProfile)
+api.post('/validator/:userId', publicMail, validUserId, strings({ email: { max: 254, required: true, email: true }, subject: { max: 200 }, message: { max: 5000, required: true } }), userCtrl.sendMsgValidator)
+api.get('/profile/:userId', onlyUser, sameUser, userCtrl.getProfile)
+api.put('/profile/:userId', onlyUser, sameUser, strings({ contactEmail: { max: 254, email: true }, web: { max: 300 }, organization: { max: 200 }, country: { max: 100 } }), userCtrl.updateProfile)
 
 //Support
-api.post('/homesupport/', supportCtrl.sendMsgLogoutSupport)
+api.post('/homesupport/', publicMail, strings({ email: { max: 254, required: true, email: true }, userName: { max: 200 }, description: { max: 5000, required: true } }), supportCtrl.sendMsgLogoutSupport)
 
 
 //service feedback
-api.post('/feedbackdev', auth(roles.OnlyUser), checkApiKey, feedbackDevCtrl.sendMsgDev)
+api.post('/feedbackdev', onlyUser, checkApiKey, userMail, strings({ subject: { max: 200 } }), feedbackDevCtrl.sendMsgDev)
 
 //disease
-api.get('/selectdisease/:userId', diseaseCtrl.selectDisease)
-api.get('/disease/:userId', diseaseCtrl.getDisease)
-api.put('/disease/:id', auth(roles.OnlyUser), diseaseCtrl.updateDisease)
-api.post('/disease/:userId', auth(roles.OnlyUser), diseaseCtrl.saveDisease)
-api.post('/deletedisease/:userId', auth(roles.OnlyUser), diseaseCtrl.deleteDisease)
-api.post('/share/:userId', auth(roles.OnlyUser), diseaseCtrl.shareDisease)
-api.post('/previewDisease', diseaseCtrl.previewDisease)
+api.get('/selectdisease/:id', onlyUser, diseaseCtrl.selectDisease)
+api.get('/disease/:userId', onlyUser, sameUser, diseaseCtrl.getDisease)
+api.put('/disease/:id', onlyUser, ownDisease((req) => req.params.id), items, diseaseCtrl.updateDisease)
+api.post('/disease/:userId', onlyUser, sameUser, aiLimit, diseaseBody, diseaseCtrl.saveDisease)
+api.post('/deletedisease/:userId', onlyUser, sameUser, ownDisease((req) => req.body.id), diseaseCtrl.deleteDisease)
+api.post('/share/:userId', onlyUser, sameUser, userMail, strings({ comments: { max: 5000 } }), shareRequest, diseaseCtrl.shareDisease)
+api.post('/previewDisease', aiLimit, diseaseBody, diseaseCtrl.previewDisease)
 
-api.get('/searchdisease/:id', diseaseCtrl.searchDisease)
-api.get('/validateddiseases', diseaseCtrl.validatedDiseases)
+api.get('/searchdisease/:id', searchLimit, diseaseCtrl.searchDisease)
+api.get('/validateddiseases', searchLimit, diseaseCtrl.validatedDiseases)
 
 /*api.get('/testToken', auth, (req, res) => {
 	res.status(200).send(true)

@@ -17,7 +17,6 @@ function sendMsgLogoutSupport(req, res) {
 	support.description = 'Name: ' + req.body.userName + ', Description: ' + req.body.description
 	support.createdBy = "5c77d0492f45d6006c142ab3";
 	//enviamos Email
-	console.log(support)
 	serviceEmail.sendMailSupport(req.body.email, support)
 		.then(response => {
 			return res.status(200).send({ message: 'Email sent' })

@@ -6,7 +6,6 @@
 const express = require('express')
 const compression = require('compression');
 const bodyParser = require('body-parser');
-const fileUpload = require('express-fileupload');
 const app = express()
 app.use(compression());
 const api = require ('./routes')
@@ -14,6 +13,7 @@ const path = require('path')
 const config= require('./config')
 const allowedOrigins = config.allowedOrigins;
 const insights = require('./services/insights')
+const { rejectOperators } = require('./middlewares/validate')
 
 // Rutas comunes de bots/ataques (para identificar pero no ignorar el tracking)
 const knownBotRoutes = [
@@ -67,10 +67,10 @@ function setCrossDomain(req, res, next) {
   }
 }
 
-app.use(bodyParser.urlencoded({limit: '50mb', extended: false}))
-app.use(bodyParser.json({limit: '50mb'}))
+app.use(bodyParser.urlencoded({limit: '1mb', extended: false}))
+app.use(bodyParser.json({limit: '1mb'}))
 app.use(setCrossDomain);
-app.use(fileUpload());
+app.use(rejectOperators);
 
 // use the forward slash with the module api api folder created routes
 app.use('/api',api)
@@ -89,5 +89,13 @@ app.use(express.static(path.join(__dirname, 'dist')));
 app.get('*', function (req, res, next) {
     res.sendFile('dist/index.html', { root: __dirname });
  });
+
+// Errors keep their status but never send the stack to the client
+app.use(function (err, req, res, next) {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) insights.error(err);
+  if (res.headersSent) return next(err);
+  res.status(status).send({ message: status >= 500 ? 'Internal error' : 'Invalid request' });
+});
 
 module.exports = app

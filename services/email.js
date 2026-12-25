@@ -22,7 +22,6 @@ var options = {
 
 function sendMailSupport (email, supportStored){
   const decoded = new Promise((resolve, reject) => {
-    console.log(supportStored)
     var maillistbcc = [
       TRANSPORTER_OPTIONS.auth.user
     ];
@@ -203,7 +202,6 @@ function sendMailShareDisease (req){
     var maillistbcc = [
       TRANSPORTER_OPTIONS.auth.user
     ];
-    console.log(req.disease)
     const mailOptions = {
       to: req.emails,
       from: TRANSPORTER_OPTIONS.auth.user,
