@@ -45,6 +45,13 @@ function decodeToken(token, roles){
 						})
 					}else{
 						if(user){
+							// Bloquear una cuenta tambien cierra sus sesiones abiertas
+							if(user.blockedaccount){
+								return reject({
+									status: 403,
+									message: 'Account blocked'
+								})
+							}
 							if(user.role!=payload.role || userId!=user._id ){
 								reject({
 									status: 403,
