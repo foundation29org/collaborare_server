@@ -29,7 +29,8 @@ const UserSchema = Schema({
 		lowercase: true,
 		unique: true,
 		required: 'Email address is required',
-		match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please fill a valid email address']
+		// Linear: the old one took minutes with a long name before the @
+		match: [/^[^\s@]{1,64}@[^\s@.]{1,63}(\.[^\s@.]{1,63}){1,8}$/, 'Please fill a valid email address']
 	},
 	role: { type: String, required: true, enum: ['User'], default: 'User' },
 	confirmed: { type: Boolean, default: false },

@@ -42,6 +42,14 @@ describe('security of the api', () => {
   }
   const mine = () => crypt.encrypt(me._id.toString())
 
+  it('checks a long email at once and accepts valid ones', () => {
+    const start = Date.now()
+    expect(new User({ email: 'a'.repeat(60) + '!@x.yy' }).validateSync()).toBeUndefined()
+    expect(Date.now() - start).toBeLessThan(200)
+    expect(new User({ email: 'ana+prueba@example.org' }).validateSync()).toBeUndefined()
+    expect(new User({ email: 'ana@example' }).validateSync().errors.email).toBeDefined()
+  })
+
   it('checkLogin never sends an operator to the database', async () => {
     spyOn(User, 'findOneAndUpdate').and.returnValue(Promise.resolve(me))
     me.dateTimeLogin = new Date()
