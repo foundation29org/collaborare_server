@@ -47,5 +47,16 @@
       "title": "About Raito",
       "filename": "apidoc/footer.md"
     }
+  },
+  "overrides": {
+    "nodemon": {
+      "minimatch": "^11.0.22"
+    },
+    "express-handlebars": {
+      "glob": "^14.0.6"
+    },
+    "jasmine": {
+      "glob": "^14.0.6"
+    }
   }
 }
